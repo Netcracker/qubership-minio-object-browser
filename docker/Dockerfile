@@ -1,13 +1,5 @@
-# Define build arguments for versioning, defaulting to safe fallbacks
-ARG RELEASE_VERSION=1.7.6
-ARG GIT_COMMIT=dev
-
 # Build the manager binary
 FROM golang:1.27.5-alpine3.25 AS builder
-
-# Re-declare ARGs to make them available in this build stage
-ARG RELEASE_VERSION
-ARG GIT_COMMIT
 
 # Install minimal build deps
 RUN apk add --no-cache git
@@ -16,6 +8,10 @@ WORKDIR /workspace
 
 # Clone & build MinIO Object Browser
 RUN git clone --depth=1 --branch v1.7.6 https://github.com/OpenMaxIO/openmaxio-object-browser.git
+
+# Define build arguments for versioning (defaults to 'dev' if not provided by CI)
+ARG VERSION=dev
+ARG SHORT_COMMIT=dev
 
 RUN cd openmaxio-object-browser && \
     sed -i 's/{name:"OpenID",id:"openID",path:E.zZ.IDP_OPENID_CONFIGURATIONS,icon:(0,d.jsx)(m.fiF,{})},//g' ./web-app/build/static/js/main.45669c2e.js && \
@@ -32,7 +28,9 @@ RUN cd openmaxio-object-browser && \
       -require=github.com/go-openapi/swag@v0.29.2 && \
     go mod tidy && \
     go mod download && \
-    CGO_ENABLED=0 GOOS=linux GO111MODULE=on go build -a -ldflags "-X github.com/minio/console/pkg.Version=${RELEASE_VERSION} -X github.com/minio/console/pkg.ReleaseTag=${RELEASE_VERSION} -X github.com/minio/console/pkg.CommitID=${GIT_COMMIT} -X github.com/minio/console/pkg.ShortCommitID=${GIT_COMMIT}" -o console ./cmd/console
+    CGO_ENABLED=0 GOOS=linux GO111MODULE=on go build -a -trimpath --tags=kqueue \
+      -ldflags "-s -w -X github.com/minio/console/pkg.Version=${VERSION} -X github.com/minio/console/pkg.ShortCommitID=${SHORT_COMMIT}" \
+      -o console ./cmd/console
 
 FROM alpine:3.25.0
 
