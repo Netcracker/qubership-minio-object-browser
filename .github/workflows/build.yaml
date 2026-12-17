@@ -1,6 +1,6 @@
 name: Build Artifacts
 permissions:
-  contents: read
+  contents: read 
   packages: write
   actions: read
 on:
