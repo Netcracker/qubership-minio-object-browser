@@ -90,10 +90,9 @@ jobs:
           provenance: false
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # Pass GitHub context variables as build arguments to the Dockerfile
           build-args: |
             VERSION=${{ github.ref_name }}
-            SHORT_COMMIT=${{ github.sha }}
+            SHORT_COMMIT=${{ github.sha }}		  
       - uses: actions/delete-package-versions@v5
         with:
           package-name: ${{ matrix.component.name }}
