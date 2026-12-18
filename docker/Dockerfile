@@ -7,10 +7,11 @@ RUN apk add --no-cache git
 WORKDIR /workspace
 
 # Clone & build MinIO Object Browser
-# RUN git clone --depth=1 --branch v1.7.6 https://github.com/minio/object-browser.git
 RUN git clone --depth=1 --branch v1.7.6 https://github.com/OpenMaxIO/openmaxio-object-browser.git
 
-# COPY go.mod object-browser/
+# Define build arguments for versioning (defaults to 'dev' if not provided by CI)
+ARG VERSION=dev
+ARG SHORT_COMMIT=dev
 
 RUN cd openmaxio-object-browser && \
     sed -i 's/{name:"OpenID",id:"openID",path:E.zZ.IDP_OPENID_CONFIGURATIONS,icon:(0,d.jsx)(m.fiF,{})},//g' ./web-app/build/static/js/main.45669c2e.js && \
@@ -27,7 +28,9 @@ RUN cd openmaxio-object-browser && \
       -require=github.com/go-openapi/swag@v0.29.2 && \
     go mod tidy && \
     go mod download && \
-    CGO_ENABLED=0 GOOS=linux GO111MODULE=on go build -a -o console ./cmd/console
+    CGO_ENABLED=0 GOOS=linux GO111MODULE=on go build -a -trimpath --tags=kqueue \
+      -ldflags "-s -w -X github.com/minio/console/pkg.Version=${VERSION} -X github.com/minio/console/pkg.ShortCommitID=${SHORT_COMMIT}" \
+      -o console ./cmd/console
 
 FROM alpine:3.25.0
 
